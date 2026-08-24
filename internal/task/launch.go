@@ -34,8 +34,12 @@ func (l *Launcher) Launch(taskID string) (Task, error) {
 	if err := t.Transition(StatusLaunched); err != nil {
 		return Task{}, err
 	}
-	if !l.routes.Exists(t.RouteID) {
-		return Task{}, ErrRouteMissing
+	// Gate on the route file actually being on disk, not just registered in
+	// memory: the route Save marks the id "registered" before the write
+	// completes, so an in-flight or failed write would otherwise let a task
+	// take off with no route file for the drone to fly.
+	if !l.routes.Durable(t.RouteID) {
+		return Task{}, ErrRouteNotDurable
 	}
 	if _, err := l.quota.Init(taskID, 200); err != nil {
 		return Task{}, err
