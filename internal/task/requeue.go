@@ -18,11 +18,20 @@ func NewRequeuer(tasks *TaskStore, defects *defect.Store, dedup *defect.Deduper,
 	return &Requeuer{tasks: tasks, defects: defects, dedup: dedup, journal: journal}
 }
 
-// Requeue schedules a re-inspection of a tower, skipping an existing open defect.
+// Requeue schedules a re-inspection of a tower, reusing an existing open
+// defect for the same tower and kind instead of recording a duplicate that
+// ops would dispatch against twice.
 func (r *Requeuer) Requeue(taskID, towerID, kind string) (defect.Defect, error) {
 	t, err := r.tasks.Get(taskID)
 	if err != nil {
 		return defect.Defect{}, err
+	}
+	existing, ok, err := r.dedup.ExistsOpen(taskID, towerID, kind)
+	if err != nil {
+		return defect.Defect{}, err
+	}
+	if ok {
+		return existing, nil
 	}
 	rec := defect.New(taskID, towerID, kind, "medium", defect.Box{})
 	if err := r.defects.Save(rec); err != nil {
