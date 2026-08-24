@@ -15,7 +15,7 @@ func (d *Deduper) ExistsOpen(taskID, towerID, kind string) (Defect, bool, error)
 		return Defect{}, false, err
 	}
 	for _, rec := range all {
-		if rec.Status == StatusOpen && rec.Kind == kind {
+		if rec.Status == StatusOpen && rec.TowerID == towerID && rec.Kind == kind {
 			return rec, true, nil
 		}
 	}
