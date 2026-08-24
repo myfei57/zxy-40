@@ -28,7 +28,9 @@ func (a *Assigner) TowerFor(lineID, tag string) (string, error) {
 	if _, err := fmt.Sscanf(tag, "R%d", &index); err != nil {
 		return "", fmt.Errorf("invalid rotation tag %q", tag)
 	}
-	position := index + 1
+	// TagFor emits R{idx+1} (one-based), so subtract one to recover the
+	// zero-based sequence index of the tower that was actually shot.
+	position := index - 1
 	if position < 0 || position >= len(item.TowerIDs) {
 		return "", tower.ErrNotFound
 	}
