@@ -1,0 +1,35 @@
+package defect
+
+import (
+	"fmt"
+
+	"lineuav/internal/line"
+	"lineuav/internal/tower"
+)
+
+// Assigner attributes a rotation tag to the tower that was actually shot.
+type Assigner struct {
+	lines  *line.Store
+	towers *tower.Store
+}
+
+// NewAssigner returns an assigner bound to line and tower stores.
+func NewAssigner(lines *line.Store, towers *tower.Store) *Assigner {
+	return &Assigner{lines: lines, towers: towers}
+}
+
+// TowerFor resolves the rotation tag into a tower of the line.
+func (a *Assigner) TowerFor(lineID, tag string) (string, error) {
+	item, err := a.lines.Get(lineID)
+	if err != nil {
+		return "", err
+	}
+	var index int
+	if _, err := fmt.Sscanf(tag, "R%d", &index); err != nil {
+		return "", fmt.Errorf("invalid rotation tag %q", tag)
+	}
+	if index < 0 || index >= len(item.TowerIDs) {
+		return "", tower.ErrNotFound
+	}
+	return item.TowerIDs[index], nil
+}
